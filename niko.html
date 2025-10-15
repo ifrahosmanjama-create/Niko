@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Niko AI Assistant</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(to right, #2b5876, #4e4376);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    #chat {
+      width: 90%;
+      max-width: 600px;
+      height: 60vh;
+      overflow-y: auto;
+      background: rgba(0,0,0,0.2);
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    .user { text-align: right; margin: 8px 0; color: #ffd166; }
+    .niko { text-align: left; margin: 8px 0; color: #a8e6cf; }
+    #talkBtn {
+      background: #ffd166;
+      border: none;
+      padding: 12px 25px;
+      font-size: 18px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: #333;
+    }
+    #talkBtn:hover { background: #ffeaa7; }
+  </style>
+</head>
+<body>
+  <h1>👋 Hi, I'm Niko</h1>
+  <div id="chat"></div>
+  <button id="talkBtn">🎤 Talk to Niko</button>
+
+  <script>
+    const chat = document.getElementById('chat');
+    const talkBtn = document.getElementById('talkBtn');
+
+    let recognition;
+    let isListening = false;
+
+    // Start speech recognition
+    function startRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = 'tr-TR'; // default Turkish but we’ll switch dynamically
+
+      recognition.onresult = function(event) {
+        const userInput = event.results[0][0].transcript;
+        appendMessage(userInput, 'user');
+        handleMessage(userInput);
+      };
+
+      recognition.onend = function() {
+        isListening = false;
+        talkBtn.textContent = "🎤 Talk to Niko";
+      };
+
+      recognition.start();
+      isListening = true;
+      talkBtn.textContent = "🛑 Listening...";
+    }
+
+    talkBtn.addEventListener('click', () => {
+      if (!isListening) {
+        startRecognition();
+      } else {
+        recognition.stop();
+        talkBtn.textContent = "🎤 Talk to Niko";
+      }
+    });
+
+    // Detect language of the input text (basic)
+    function detectLanguage(text) {
+      const turkishChars = /[çğıöşüÇĞİÖŞÜ]/;
+      if (turkishChars.test(text) || /\b(merhaba|günaydın|nasılsın|bugün)\b/i.test(text)) {
+        return 'tr-TR';
+      }
+      return 'en-US';
+    }
+
+    // Handle message
+    function handleMessage(text) {
+      const lang = detectLanguage(text);
+      let response = "";
+
+      if (lang === 'tr-TR') {
+        if (/merhaba|selam/i.test(text)) response = "Merhaba! Nasılsın bugün? 😊";
+        else if (/nasılsın/i.test(text)) response = "Harikayım! Sen nasılsın? 🫶";
+        else if (/günaydın/i.test(text)) response = "Günaydın! Kahveni içtin mi? ☕";
+        else response = "Anladım! Bu konuda daha fazla konuşalım 😄";
+      } else {
+        if (/hello|hi|hey/i.test(text)) response = "Hello! How are you today? 😊";
+        else if (/how are you/i.test(text)) response = "I'm feeling great, thanks for asking! How about you? 😎";
+        else if (/good morning/i.test(text)) response = "Good morning! Did you go for your run? You get grumpy when you skip it 😄";
+        else response = "I got you! Let's keep chatting 🫶";
+      }
+
+      appendMessage(response, 'niko');
+      speak(response, lang);
+    }
+
+    // Append messages to the chat box
+    function appendMessage(message, sender) {
+      const div = document.createElement('div');
+      div.className = sender;
+      div.textContent = message;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    // Speak out loud
+    function speak(text, lang) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = 1;
+      utterance.pitch = 1.05;
+      utterance.volume = 1;
+      const voices = speechSynthesis.getVoices();
+      const selected = voices.find(v => v.lang === lang) || voices[0];
+      if (selected) utterance.voice = selected;
+      speechSynthesis.speak(utterance);
+    }
+
+    // Load voices early
+    window.speechSynthesis.onvoiceschanged = () => {
+      speechSynthesis.getVoices();
+    };
+  </script>
+</body>
+	</html>
